@@ -38,6 +38,51 @@ void renderDashboard(
     cout<<"+======================================+\n";
 }
 
+void renderInventoryBox(const char inventory[MAX_INVENTORY_CAPACITY],int inventoryCount)
+{
+    cout<<"\n+======================================+\n";
+    cout<<"|             INVENTORY               |\n";
+    cout<<"+======================================+\n";
+    if (inventoryCount==0)
+    {
+        cout<<"|   (empty)                            |\n";
+    }
+    else
+    {
+        for (int i=0;i<inventoryCount;i++)
+        {
+            cout<<"|   "<<getEntityName(inventory[i])<<'\n';
+        }
+    }
+    cout<<"+--------------------------------------+\n";
+}
+
+void renderPlayerStatus(int playerFloor,int playerRoom,int energy,int time,int score,
+                        int emergencyTripsLeft)
+{
+    cout<<"\n+======================================+\n";
+    cout<<"|              PLAYER STATUS          |\n";
+    cout<<"+======================================+\n";
+    cout<<"| Location: F"<<playerFloor<<"-R"<<playerRoom<<'\n';
+    cout<<"| Energy: "<<energy<<" / "<<MAX_ENERGY<<'\n';
+    cout<<"| Time: "<<time<<" / "<<MAX_TIME<<'\n';
+    cout<<"| Score: "<<score<<'\n';
+    cout<<"| Lift 2 emergency trips: "<<emergencyTripsLeft<<'\n';
+    cout<<"+--------------------------------------+\n";
+}
+
+void renderActionResult(const char* action,const char* result,bool success)
+{ 
+    cout<<"                                            =============================\n"
+        <<"                                           |  WELCOME TO THE LAST TRAIN  |\n"
+        <<"                                            =============================\n";
+    cout<<"\n+---------------- LAST ACTION ----------------+\n";
+    cout<<"| "<<(success?"SUCCESS":"NOT COMPLETED")<<'\n';
+    cout<<"| Action: "<<(action==nullptr?"Unknown":action)<<'\n';
+    cout<<"| "<<(result==nullptr?"No details available.":result)<<'\n';
+    cout<<"+--------------------------------------------+\n";
+}
+
 void renderRoomDetails(
     int floor,int room,
     const char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
@@ -70,9 +115,7 @@ void renderAsciiBuilding(int playerFloor,int playerRoom)
         cout<<"Could not open data/building.txt.\n";
         return;
     }
-
     string mapLine;
-
     while (getline(buildingFile,mapLine))
     {
         cout<<mapLine<<'\n';

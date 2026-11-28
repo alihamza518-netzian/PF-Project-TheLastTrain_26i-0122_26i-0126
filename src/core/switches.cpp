@@ -80,7 +80,6 @@ bool installFuseControlPanel(
     inventoryCount--;
     inventory[inventoryCount] = ENT_NONE;
 
-    objectives[OBJ_FUSE_COLLECTED] = false;
     objectives[OBJ_FUSE_INSTALLED] = true;
     score += SCORE_INSTALL_FUSE;  //20
 

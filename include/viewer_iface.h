@@ -7,6 +7,10 @@
 void renderDashboard(int playerFloor, int playerRoom, int energy, int time, int score,
                      const char inventory[MAX_INVENTORY_CAPACITY], int inventoryCount,
                      int emergencyTripsLeft);
+void renderInventoryBox(const char inventory[MAX_INVENTORY_CAPACITY],int inventoryCount);
+void renderPlayerStatus(int playerFloor,int playerRoom,int energy,int time,int score,
+                        int emergencyTripsLeft);
+void renderActionResult(const char* action,const char* result,bool success);
 
 void renderRoomDetails(int floor, int room,
                        const char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],

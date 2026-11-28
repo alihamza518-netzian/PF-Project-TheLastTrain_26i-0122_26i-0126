@@ -2,6 +2,7 @@
 #include <iostream>
 #include <cstring>
 #include <cctype>
+#include <cstdlib>
 
 using namespace std;
 
@@ -61,6 +62,9 @@ void printHeader(const char* title) {
 }
 
 void clearScreen() {
-    // Print newlines for portable, deterministic console separation
-    cout << "\n----------------------------------------\n";
+#ifdef _WIN32
+    system("cls");
+#else
+    system("clear");
+#endif
 }

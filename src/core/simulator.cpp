@@ -6,6 +6,7 @@
 #include "util.h"
 #include<level.h>
 #include<iostream>
+#include<string>
 using namespace std;
 // Modular simulation loop using primitive variables
 bool checkEndConditions(int energy, int time,const bool objectives[NUM_OBJECTIVES])
@@ -21,6 +22,8 @@ bool checkEndConditions(int energy, int time,const bool objectives[NUM_OBJECTIVE
     }
     return false;
 }
+
+
 
 // in this command we check the possible movement
 bool handleMoveCommand(int targetFloor, int targetRoom,
@@ -273,6 +276,9 @@ bool handleCollectCommand(
             objectives[OBJ_LIFT_PASS]=true;
             score +=SCORE_LIFT_PASS; //20
             break;
+        case ENT_CAT_CARRIER:
+            objectives[OBJ_CAT_CARRIER]=true;
+            break;
         case ENT_CABINET_TRAIN_KEY:
             objectives[OBJ_TRAIN_KEY]=true;
             score +=SCORE_TRAIN_KEY; //10
@@ -490,32 +496,99 @@ void runSimulation(
     int entityCounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     bool quit=false;
+    bool firstTurn=true;
+    const char* lastAction="Ready";
+    const char* lastActionResult="Choose an action to begin.";
+    bool lastActionSuccess=true;
     renderAsciiBuilding(playerFloor, playerRoom);
+    renderDashboard(playerFloor, playerRoom, energy, time, score, inventory, inventoryCount, emergencyTripsLeft);
+    cout<<"\nPress Enter to start the game...";
+    cin.get();
+    clearScreen();
+
 
     while (!quit&&!checkEndConditions(energy, time, objectives))
     {
-        renderDashboard(playerFloor, playerRoom, energy, time, score, inventory, inventoryCount, emergencyTripsLeft);
+        if (!firstTurn)
+        {
+            clearScreen();
+        }
+        firstTurn=false;
+        renderActionResult(lastAction,lastActionResult,lastActionSuccess);
         cout<<endl;
-        cout<<"Choose an action:\n"
-            <<"1. Move\n"
-            <<"2. Inspect room\n"
-            <<"3. Collect item\n"
-            <<"4. Use item\n"
-            <<"5. Unlock cabinet\n"
-            <<"6. Show objectives\n"
-            <<"7. Save game\n"
-            <<"8. Load game\n"
-            <<"9. Prepare train\n"
-            <<"0. Quit\n"
+        cout<<"     ----------------------"<<endl;
+        cout<<"     || CHOOSE AN ACTION ||\n"
+            <<"     ----------------------\n"
+            <<"              |\n"
+            <<"              v\n"
+            <<"=================================\n"
+            <<"|  1. Move                      |\n"
+            <<"|  2. Inspect room              |\n"
+            <<"|  3. Collect item              |\n"
+            <<"|  4. Use item                  |\n"
+            <<"|  5. Unlock cabinet            |\n"
+            <<"|  6. Show objectives           |\n"
+            <<"|  7. Save game                 |\n"
+            <<"|  8. Load game                 |\n"
+            <<"|  9. Prepare train             |\n"
+            <<"|  0. Quit                      |\n"
+            <<"|  Type 'help' for instructions |\n"
+            <<"=================================\n"
+            <<"\n=================================\n"
             <<"lets go\n"
             <<"you are at F"<<playerFloor<<"-R"<<playerRoom<<">>\n"
-            <<"choice ";
+            <<"choice -->> ";
         int choice;
-        if (!(cin>>choice))
+        string choiceText;
+        if (!(cin>>choiceText))
         {
             cin.clear();
             cin.ignore(10000, '\n');
             cout<<"Please enter a number from the menu.\n";
+            lastAction="Menu input";
+            lastActionResult="Enter a menu number or type help.";
+            lastActionSuccess=false;
+            continue;
+        }
+        if (choiceText=="help"||choiceText=="HELP"||choiceText=="Help")
+        {
+            clearScreen();
+            renderAsciiBuilding(playerFloor, playerRoom);
+            cout<<"\nHELP - MENU AND GAME RULES\n"
+                <<"1 Move: enter the target floor and room.\n"
+                <<"2 Inspect: view the current room.\n"
+                <<"3 Collect: enter an item symbol shown in the map legend.\n"
+                <<"4 Use: enter an item symbol from your inventory.\n"
+                <<"5 Unlock cabinet: enter code 427 after finding clues 4, 2, and 7.\n"
+                <<"6 Show objectives.  7 Save.  8 Load.  9 Prepare train.  0 Quit.\n"
+                <<"Win: collect the Train Key, install the Fuse, rescue the passenger,\n"
+                <<"and secure the cat; then prepare the train in F1-R4.\n"
+                <<"\nPress Enter to return to the game...";
+            cin.ignore(10000,'\n');
+            cin.get();
+            clearScreen();
+            firstTurn=true;
+            continue;
+        }
+        try
+        {
+            size_t charactersRead=0;
+            choice=stoi(choiceText,&charactersRead);
+            if (charactersRead!=choiceText.size())
+            {
+                cout<<"Please enter a menu number or type help.\n";
+                lastAction="Menu input";
+                lastActionResult="That was not a valid menu number.";
+                lastActionSuccess=false;
+                continue;
+            }
+        }
+        catch (...)
+        {
+            cout<<"Please enter a menu number or type help.\n";
+            lastAction="Menu input";
+            lastActionResult="That was not a valid menu number.";
+            lastActionSuccess=false;
             continue;
         }
         switch (choice)
@@ -524,7 +597,7 @@ void runSimulation(
             {
                 int targetFloor;
                 int targetRoom;
-                cout<<"Enter target floor and room: ";
+                cout<<"Enter target floor space and target room: ";
                 if (!(cin>>targetFloor>>targetRoom))
                 {
                     cin.clear();
@@ -532,7 +605,7 @@ void runSimulation(
                     cout<<"Please enter two numbers.\n";
                     break;
                 }
-                handleMoveCommand(
+                lastActionSuccess=handleMoveCommand(
                     targetFloor, targetRoom,
                     playerFloor, playerRoom,
                     energy, time,
@@ -540,16 +613,52 @@ void runSimulation(
                     inventory, inventoryCount,
                     emergencyTripsLeft,
                     objectives[OBJ_LIFT2_ACTIVE]);
+                lastAction="Move";
+                lastActionResult=lastActionSuccess?"You reached the selected location.":"You could not reach that location.";
                 break;
             }
             case 2:
-                handleInspectCommand(
-                    playerFloor, playerRoom,
-                    energy, time,
-                    roomEntities,
-                    entityCounts[playerFloor - 1][playerRoom - 1],
-                    objectives, score);
+            {
+                int inspectChoice;
+                cout<<"\nInspect options:\n1. View inventory\n2. View player status\nChoice: ";
+                if (!(cin>>inspectChoice))
+                {
+                    cin.clear();
+                    cin.ignore(10000,'\n');
+                    cout<<"Please choose 1 or 2.\n";
+                    lastAction="Inspect";
+                    lastActionResult="Choose 1 for inventory or 2 for player status.";
+                    lastActionSuccess=false;
+                    break;
+                }
+                if (inspectChoice==1)
+                {
+                    applyResourceDelta(energy,time,COST_INSPECT_ENERGY,COST_INSPECT_TIME);
+                    renderInventoryBox(inventory,inventoryCount);
+                    lastAction="Inspect inventory";
+                    lastActionResult="Your inventory is displayed.";
+                    lastActionSuccess=true;
+                }
+                else if (inspectChoice==2)
+                {
+                    applyResourceDelta(energy,time,COST_INSPECT_ENERGY,COST_INSPECT_TIME);
+                    renderPlayerStatus(playerFloor,playerRoom,energy,time,score,emergencyTripsLeft);
+                    lastAction="Inspect player status";
+                    lastActionResult="Your current status is displayed.";
+                    lastActionSuccess=true;
+                }
+                else
+                {
+                    cout<<"Please choose 1 or 2.\n";
+                    lastAction="Inspect";
+                    lastActionResult="Choose 1 for inventory or 2 for player status.";
+                    lastActionSuccess=false;
+                }
+                cout<<"Press Enter to return to the menu...";
+                cin.ignore(10000,'\n');
+                cin.get();
                 break;
+            }
             case 3:
             {
                 char itemSymbol;
@@ -561,13 +670,15 @@ void runSimulation(
                     cout<<"Could not read the item symbol.\n";
                     break;
                 }
-                handleCollectCommand(
+                lastActionSuccess=handleCollectCommand(
                     itemSymbol, playerFloor, playerRoom,
                     energy, time, score,
                     roomEntities,
                     entityCounts[playerFloor - 1][playerRoom - 1],
                     inventory, inventoryCount,
                     objectives);
+                lastAction="Collect item";
+                lastActionResult=lastActionSuccess?"The item was added to your inventory.":"The item could not be collected.";
                 break;
             }
             case 4:
@@ -581,11 +692,13 @@ void runSimulation(
                     cout<<"Could not read the item symbol.\n";
                     break;
                 }
-                handleUseCommand(
+                lastActionSuccess=handleUseCommand(
                     itemSymbol, playerFloor, playerRoom,
                     energy, time, score,
                     inventory, inventoryCount,
                     objectives);
+                lastAction="Use item";
+                lastActionResult=lastActionSuccess?"The item was used successfully.":"The item could not be used here.";
                 break;
             }
             case 5:
@@ -600,19 +713,24 @@ void runSimulation(
                     cout<<"Could not read the code.\n";
                     break;
                 }
-                handleUnlockCabinetCommand(
+                lastActionSuccess=handleUnlockCabinetCommand(
                     code, playerFloor, playerRoom,
                     objectives, score,
                     roomEntities,
                     entityCounts[playerFloor - 1][playerRoom - 1]);
+                lastAction="Unlock cabinet";
+                lastActionResult=lastActionSuccess?"The cabinet was unlocked.":"The cabinet was not unlocked.";
                 break;
             }
             case 6:
                 renderObjectivesChecklist(objectives);
+                lastAction="Show objectives";
+                lastActionResult="The objective checklist is displayed.";
+                lastActionSuccess=true;
                 break;
             case 7:
                 if (saveGameStateToFile(
-                        "savegame.txt",
+                        "out/savegame.txt",
                         playerFloor,playerRoom,
                         energy,time,score,
                         inventory,inventoryCount,
@@ -620,17 +738,23 @@ void runSimulation(
                         roomEntities,entityCounts))
                 {
                     cout<<"Game saved.\n";
+                    lastAction="Save game";
+                    lastActionResult="Your progress was saved to out/savegame.txt.";
+                    lastActionSuccess=true;
                     quit=true;
                 }
                 else
                 {
                     cout<<"Could not save the game.\n";
+                    lastAction="Save game";
+                    lastActionResult="The save file could not be written.";
+                    lastActionSuccess=false;
                 }
                 break;
 
             case 8:
                 if (loadGameStateFromFile(
-                        "savegame.txt",
+                        "out/savegame.txt",
                         playerFloor,playerRoom,
                         energy,time,score,
                         inventory,inventoryCount,
@@ -638,25 +762,43 @@ void runSimulation(
                         roomEntities,entityCounts))
                 {
                     cout<<"Game loaded.\n";
+                    lastAction="Load game";
+                    lastActionResult="Your saved progress was loaded.";
+                    lastActionSuccess=true;
+                    clearScreen();
                     renderAsciiBuilding(playerFloor, playerRoom);
+                    renderDashboard(playerFloor, playerRoom, energy, time, score, inventory, inventoryCount, emergencyTripsLeft);
+                    cout<<"\nPress Enter to continue your game...";
+                    cin.ignore(10000,'\n');
+                    cin.get();
+                    clearScreen();
+                
+                    firstTurn=true;
                 }
                 else
                 {
                     cout<<"Could not load the game.\n";
+                    lastAction="Load game";
+                    lastActionResult="No valid save file could be loaded.";
+                    lastActionSuccess=false;
                 }
                 break;
             case 9:
-                if (prepareTrain(playerFloor,playerRoom,objectives,score))
-                {
-                    renderDashboard(playerFloor, playerRoom, energy, time, score,
-                                    inventory, inventoryCount, emergencyTripsLeft);
-                }
+                lastActionSuccess=prepareTrain(playerFloor,playerRoom,objectives,score);
+                lastAction="Prepare train";
+                lastActionResult=lastActionSuccess?"The train is ready and the mission is won.":"The train could not be prepared yet.";
                 break;
             case 0:
+                lastAction="Quit";
+                lastActionResult="You ended the game.";
+                lastActionSuccess=true;
                 quit=true;
                 break;
             default:
                 cout<<"That is not a menu option.\n";
+                lastAction="Menu choice";
+                lastActionResult="Choose a number from 0 to 9 or type help.";
+                lastActionSuccess=false;
                 break;
         }
         if (energy<=0||time<=0)
@@ -666,13 +808,16 @@ void runSimulation(
     }
     bool victory=objectives[OBJ_MISSION_WON];
     if (victory)
-        cout<<"\nMission complete!\n";
+        cout<<"\n                       CONGRATULATIONS!! Mission complete!\n"
+            <<"                              ========================";
     else if (objectives[OBJ_MISSION_FAILED])
-        cout<<"\nMission failed.\n";
+        cout<<"\n                               MISSION FAILED! Better luck next time\n"
+            <<"                                         =====================";
+        
     else
         cout<<"\nGame ended.\n";
     writeGameSummaryReport(
-        "game_summary.txt",
+        "out/game_summary.txt",
         score, energy, time,
         objectives, victory);
 }
