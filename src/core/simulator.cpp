@@ -597,7 +597,7 @@ void runSimulation(
             {
                 int targetFloor;
                 int targetRoom;
-                cout<<"Enter target floor space and target room: ";
+                cout<<"Enter target floor and room [floor space room]: ";
                 if (!(cin>>targetFloor>>targetRoom))
                 {
                     cin.clear();
