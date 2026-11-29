@@ -32,7 +32,7 @@ void renderDashboard(
     {
         for (int i=0;i<inventoryCount;i++)
         {
-            cout<<"|   "<<getEntityName(inventory[i])<<'\n';
+            cout<<"|   "<<getEntityName(inventory[i])<<'\n';    //level.h
         }
     }
     cout<<"+======================================+\n";
@@ -51,7 +51,7 @@ void renderInventoryBox(const char inventory[MAX_INVENTORY_CAPACITY],int invento
     {
         for (int i=0;i<inventoryCount;i++)
         {
-            cout<<"|   "<<getEntityName(inventory[i])<<'\n';
+            cout<<"|   "<<getEntityName(inventory[i])<<'\n'; 
         }
     }
     cout<<"+--------------------------------------+\n";

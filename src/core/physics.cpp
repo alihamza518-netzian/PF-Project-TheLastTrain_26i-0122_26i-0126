@@ -92,7 +92,7 @@ bool canTraverse(
             return true;
 
         case CONN_LOCKED_DOOR:
-            return unlockFloor3Door(inventory,inventoryCount);
+            return unlockFloor3Door(inventory,inventoryCount); //switches
 
         case CONN_NONE:
         case CONN_SOLID_WALL:

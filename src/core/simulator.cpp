@@ -7,6 +7,7 @@
 #include<level.h>
 #include<iostream>
 #include<string>
+#include<sstream>
 using namespace std;
 // Modular simulation loop using primitive variables
 bool checkEndConditions(int energy, int time,const bool objectives[NUM_OBJECTIVES])
@@ -51,7 +52,7 @@ bool handleMoveCommand(int targetFloor, int targetRoom,
     {
         //logic in physics.cpp
         applyResourceDelta(energy, time,COST_MOVE_ORDINARY_ENERGY,COST_MOVE_ORDINARY_TIME); //ORIDINARY ENERGY=-2
-                                                                                            //ORIDINARY TIME =-1
+        //it is used to update energy and time                                                ORIDINARY TIME =-1
         currentFloor=targetFloor;
         currentRoom=targetRoom;
         cout<<"You used the stairs to Floor "<<currentFloor<<", Room "<<currentRoom<<".\n";
@@ -66,7 +67,7 @@ bool handleMoveCommand(int targetFloor, int targetRoom,
         (currentFloor==1&&currentRoom==3&&targetFloor==2&&targetRoom==2);
     if (usingLift1)
     {
-        if (!canUseLift1(currentFloor, targetFloor))
+        if (!canUseLift1(currentFloor, targetFloor))   // switches
         {
             cout<<"Lift 1 cannot travel between those floors."<<endl;
             return false;
@@ -87,15 +88,15 @@ bool handleMoveCommand(int targetFloor, int targetRoom,
 
     if (currentRoom==4&&targetRoom==4&&lift2FloorPair)
     {
-        if (!canUseLift2(currentFloor, targetFloor, lift2Operational, emergencyTripsLeft))
-        {
+        if (!canUseLift2(currentFloor, targetFloor, lift2Operational, emergencyTripsLeft)) //switches
+        {                                                              // become true if emergencytrips =0
             cout<<"Lift 2 cannot be used right now."<<endl;
             return false;
         }
         // An emergency trip is used when Lift 2 is not operational
         if (!lift2Operational)
         {
-            emergencyTripsLeft--;
+            emergencyTripsLeft--;   
         }
         //logic in physics.cpp
         applyResourceDelta(energy, time,  COST_MOVE_LIFT_ENERGY,COST_MOVE_LIFT_TIME); //energy -4
@@ -154,10 +155,10 @@ bool handleInspectCommand(
         return false;
     }
 
-    applyResourceDelta(energy,time,COST_INSPECT_ENERGY,COST_INSPECT_TIME);
+    applyResourceDelta(energy,time,COST_INSPECT_ENERGY,COST_INSPECT_TIME);   //physics.cpp
 
-    renderRoomDetails(currentFloor,currentRoom,roomEntities,entityCount);
-
+    renderRoomDetails(currentFloor,currentRoom,roomEntities,entityCount);     // view iface
+ 
     for (int i=0;i<entityCount;i++)
     {
         if (roomEntities[currentFloor-1][currentRoom-1][i]==ENT_CLUE_4)
@@ -183,7 +184,7 @@ bool handleInspectCommand(
     return true;
 }
 
-bool handleCollectCommand(
+bool handleCollectCommand(             
     char itemSymbol, int currentFloor, int currentRoom,
     int& energy, int& time, int& score,
     char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
@@ -201,18 +202,17 @@ bool handleCollectCommand(
         cout<<"Invalid current floor or room.\n";
         return false;
     }
-    if (entityCount<0||entityCount>MAX_ENTITIES_PER_ROOM||
-        inventoryCount<0||inventoryCount>MAX_INVENTORY_CAPACITY)
+    if (entityCount<0||entityCount>MAX_ENTITIES_PER_ROOM||inventoryCount<0||inventoryCount>MAX_INVENTORY_CAPACITY)
     {
         cout<<"Invalid room or inventory data.\n";
         return false;
     }
-    if (itemSymbol==ENT_CABINET_TRAIN_KEY&&!objectives[OBJ_CABINET_UNLOCKED])
+    if (itemSymbol==ENT_CABINET_TRAIN_KEY && !objectives[OBJ_CABINET_UNLOCKED])
     {
         cout<<"Unlock the cabinet before collecting the Train Key.\n";
         return false;
     }
-    if (itemSymbol==ENT_CLUE_4&&!objectives[OBJ_CLUE_4])
+    if (itemSymbol==ENT_CLUE_4 && !objectives[OBJ_CLUE_4])
     {
         cout<<"Inspect this room to discover Clue 4.\n";
         return false;
@@ -258,7 +258,7 @@ bool handleCollectCommand(
         itemSymbol==ENT_ENERGY_PACK||
         itemSymbol==ENT_EMERGENCY_TOOLKIT||
         itemSymbol==ENT_OBSERVATION_TOKEN;
-    if (!appliesOnPickup&&inventoryCount>=MAX_INVENTORY_CAPACITY)
+    if (!appliesOnPickup && inventoryCount>=MAX_INVENTORY_CAPACITY)
     {
         cout<<"Your inventory is full.\n";
         return false;
@@ -270,10 +270,9 @@ bool handleCollectCommand(
         inventoryCount++;
     }
 
-    for (int i=itemIndex;i<entityCount-1;i++)
+    for (int i=itemIndex;i<entityCount-1;i++)  // used to remove entity from room
     {
-        roomEntities[currentFloor-1][currentRoom-1][i]=
-            roomEntities[currentFloor-1][currentRoom-1][i+1];
+        roomEntities[currentFloor-1][currentRoom-1][i]=roomEntities[currentFloor-1][currentRoom-1][i+1];
     }
     entityCount--;
     roomEntities[currentFloor-1][currentRoom-1][entityCount]=ENT_NONE;
@@ -341,13 +340,13 @@ bool handleCollectCommand(
     }
     else
     {
-        cout<<"Item collected: "<<getEntityName(itemSymbol)<<endl;
+        cout<<"Item collected: "<<getEntityName(itemSymbol)<<endl;  //level.h
     }
 
     return true;
 }
 
-bool handleUseCommand(
+bool handleUseCommand( 
     char itemSymbol, int currentFloor, int currentRoom,
     int& energy, int& time, int& score,
     char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
@@ -448,7 +447,7 @@ bool handleUseCommand(
     cout<<"That item has no direct use here.\n";
     return false;
 }
-bool handleUnlockCabinetCommand(
+bool handleUnlockCabinetCommand( 
     const char* code, int currentFloor, int currentRoom,
     bool objectives[NUM_OBJECTIVES], int& score,
     char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
@@ -508,7 +507,7 @@ bool prepareTrain(
 {
     if (playerFloor!=5 || playerRoom!=2)
     {
-        cout<<"The train is at Floor 5, Room 2.\n";
+        cout<<"The train is not at Floor 5, Room 2.\n";
         return false;
     }
 
@@ -517,7 +516,7 @@ bool prepareTrain(
         !objectives[OBJ_PASSENGER_RESCUED] ||
         !objectives[OBJ_CAT_SECURED])
     {
-        cout<<"You still need the Train Key, installed fuse, rescued passenger, and secured cat.\n";
+        cout<<"You still need the Train Key, installed fuse, rescued passenger, or secured cat.\n";
         return false;
     }
 
@@ -540,24 +539,24 @@ void runSimulation(
 {
     bool quit=false;
     bool firstTurn=true;
-    const char* lastAction="Ready";
-    const char* lastActionResult="Choose an action to begin.";
+    const char* lastAction="Ready";     // these 3 lines are used at the new game to set the last action default in
+    const char* lastActionResult="Choose an action to begin.";  // renderActionResult(lastAction,lastActionResult,lastActionSuccess);
     bool lastActionSuccess=true;
-    renderAsciiBuilding(playerFloor, playerRoom);
-    renderDashboard(playerFloor, playerRoom, energy, time, score, inventory, inventoryCount, emergencyTripsLeft);
+    renderAsciiBuilding(playerFloor, playerRoom);  //viewer_iface
+    renderDashboard(playerFloor, playerRoom, energy, time, score, inventory, inventoryCount, emergencyTripsLeft);  //viewer_iface
     cout<<"\nPress Enter to start the game...";
-    cin.get();
+    cin.get(); 
     clearScreen();
 
 
-    while (!quit&&!checkEndConditions(energy, time, objectives))
+    while (!quit && !checkEndConditions(energy, time, objectives)) // line 12 simulator.cpp
     {
         if (!firstTurn)
         {
             clearScreen();
         }
         firstTurn=false;
-        renderActionResult(lastAction,lastActionResult,lastActionSuccess);
+        renderActionResult(lastAction,lastActionResult,lastActionSuccess); //viewer_iface.h  //we declaed (lastAction,lastActionResult,lastActionSuccess) after every cases.
         cout<<endl;
         cout<<"     ----------------------"<<endl;
         cout<<"     || CHOOSE AN ACTION ||\n"
@@ -587,7 +586,6 @@ void runSimulation(
         {
             cin.clear();
             cin.ignore(10000, '\n');
-            cout<<"Please enter a number from the menu.\n";
             lastAction="Menu input";
             lastActionResult="Enter a menu number or type help.";
             lastActionSuccess=false;
@@ -614,20 +612,9 @@ void runSimulation(
             firstTurn=true;
             continue;
         }
-        try
-        {
-            size_t charactersRead=0;
-            choice=stoi(choiceText,&charactersRead);
-            if (charactersRead!=choiceText.size())
-            {
-                cout<<"Please enter a menu number or type help.\n";
-                lastAction="Menu input";
-                lastActionResult="That was not a valid menu number.";
-                lastActionSuccess=false;
-                continue;
-            }
-        }
-        catch (...)
+        istringstream choiceInput(choiceText);
+        char extraCharacter;
+        if (!(choiceInput>>choice)||(choiceInput>>extraCharacter))
         {
             cout<<"Please enter a menu number or type help.\n";
             lastAction="Menu input";
@@ -635,6 +622,7 @@ void runSimulation(
             lastActionSuccess=false;
             continue;
         }
+        
         switch (choice)
         {
             case 1:
@@ -649,7 +637,7 @@ void runSimulation(
                     cout<<"Please enter two numbers.\n";
                     break;
                 }
-                lastActionSuccess=handleMoveCommand(
+                lastActionSuccess=handleMoveCommand(           // line 30 , simulator.cpp
                     targetFloor, targetRoom,
                     playerFloor, playerRoom,
                     energy, time,
@@ -691,7 +679,7 @@ void runSimulation(
                 }
                 else if (inspectChoice==3)
                 {
-                    lastActionSuccess=handleInspectCommand(
+                    lastActionSuccess=handleInspectCommand(     // line 140 , simulaotr
                         playerFloor,playerRoom,energy,time,roomEntities,
                         entityCounts[playerFloor-1][playerRoom-1],objectives,score);
                     lastAction="Inspect room";
@@ -720,7 +708,7 @@ void runSimulation(
                     cout<<"Could not read the item symbol.\n";
                     break;
                 }
-                lastActionSuccess=handleCollectCommand(
+                lastActionSuccess=handleCollectCommand(     //187 simulator
                     itemSymbol, playerFloor, playerRoom,
                     energy, time, score,
                     roomEntities,
@@ -742,7 +730,7 @@ void runSimulation(
                     cout<<"Could not read the item symbol.\n";
                     break;
                 }
-                lastActionSuccess=handleUseCommand(
+                lastActionSuccess=handleUseCommand(    //line 349 simulator.cpp
                     itemSymbol, playerFloor, playerRoom,
                     energy, time, score,
                     inventory, inventoryCount,
@@ -763,7 +751,7 @@ void runSimulation(
                     cout<<"Could not read the code.\n";
                     break;
                 }
-                lastActionSuccess=handleUnlockCabinetCommand(
+                lastActionSuccess=handleUnlockCabinetCommand(  //line 450 simulator
                     code, playerFloor, playerRoom,
                     objectives, score,
                     roomEntities,
@@ -773,7 +761,7 @@ void runSimulation(
                 break;
             }
             case 6:
-                renderObjectivesChecklist(objectives);
+                renderObjectivesChecklist(objectives);         // view_iface 
                 cout<<"Press Enter to return to the menu...";
                 cin.ignore(10000,'\n');
                 cin.get();
@@ -782,7 +770,7 @@ void runSimulation(
                 lastActionSuccess=true;
                 break;
             case 7:
-                if (saveGameStateToFile(
+                if (saveGameStateToFile(         // logger
                         "out/savegame.txt",
                         playerFloor,playerRoom,
                         energy,time,score,
@@ -837,7 +825,7 @@ void runSimulation(
                 }
                 break;
             case 9:
-                lastActionSuccess=prepareTrain(playerFloor,playerRoom,objectives,score);
+                lastActionSuccess=prepareTrain(playerFloor,playerRoom,objectives,score);    //line 503 simulator
                 lastAction="Prepare train";
                 lastActionResult=lastActionSuccess?"The train is ready and the mission is won.":"The train could not be prepared yet.";
                 break;
@@ -861,14 +849,29 @@ void runSimulation(
     }
     bool victory=objectives[OBJ_MISSION_WON];
     if (victory)
-        cout<<"\n                       CONGRATULATIONS!! Mission complete!\n"
-            <<"                              ========================";
+        {
+            cout<<"\n                            ========================";
+            cout<<"\n                       CONGRATULATIONS!! Mission complete!\n"
+                <<"                              ========================\n";
+        }
     else if (objectives[OBJ_MISSION_FAILED])
+    {
+        cout<<"\n                                       =====================";
         cout<<"\n                               MISSION FAILED! Better luck next time\n"
-            <<"                                         =====================";
+            <<"                                         =====================\n";
+    }
         
     else
         cout<<"\nGame ended.\n";
+
+    cout<<"\n+======================================+\n";
+    cout<<"|              FINAL RESULTS          |\n";
+    cout<<"+======================================+\n";
+    cout<<"| Total Score: "<<score<<'\n';
+    cout<<"| Energy remaining: "<<energy<<" / "<<MAX_ENERGY<<'\n';
+    cout<<"| Time remaining: "<<time<<" / "<<MAX_TIME<<'\n';
+    cout<<"+======================================+\n";
+
     writeGameSummaryReport(
         "out/game_summary.txt",
         score, energy, time,

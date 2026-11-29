@@ -73,10 +73,13 @@ namespace
     {
         file.clear();
         file.seekg(0);
-        if (!(file>>playerFloor>>playerRoom>>energy>>time>>score>>inventoryCount>>emergencyTripsLeft)) return false;
-        if (playerFloor<1||playerFloor>NUM_FLOORS||playerRoom<1||playerRoom>ROOMS_PER_FLOOR||
-            energy<0||energy>MAX_ENERGY||time<0||time>MAX_TIME||score<0||
-            inventoryCount<0||inventoryCount>MAX_INVENTORY_CAPACITY||emergencyTripsLeft<0) return false;
+        if (!(file>>playerFloor>>playerRoom>>energy>>time>>score>>inventoryCount>>emergencyTripsLeft)) 
+            return false;
+
+        if (playerFloor<1 || playerFloor>NUM_FLOORS || playerRoom<1 || playerRoom>ROOMS_PER_FLOOR|| energy<0||energy>MAX_ENERGY||
+            time<0||time>MAX_TIME||score<0|| inventoryCount<0||inventoryCount>MAX_INVENTORY_CAPACITY||emergencyTripsLeft<0)
+            return false;
+
         for (int i=0;i<MAX_INVENTORY_CAPACITY;i++)
         {
             int value;
@@ -117,30 +120,30 @@ void writeGameSummaryReport(
     {
         return;
     }
-    ofstream fout(filename);
-    if (!fout)
+    ofstream file1(filename);
+    if (!file1)
     {
         return;
     }
 
-    fout<<"THE LAST TRAIN - GAME SUMMARY\n";
-    fout<<"==============================\n";
-    fout<<"Result: "<<(victory ? "Victory" : "Game ended")<<"\n";
-    fout<<"Score: "<<score<<"\n";
-    fout<<"Energy remaining: "<<remainingEnergy<<"\n";
-    fout<<"Time remaining: "<<remainingTime<<"\n\n";
-    fout<<"Objectives:\n";
+    file1<<"THE LAST TRAIN - GAME SUMMARY\n";
+    file1<<"==============================\n";
+    file1<<"Result: "<<(victory ? "Victory" : "Game ended")<<"\n";
+    file1<<"Score: "<<score<<"\n";
+    file1<<"Energy remaining: "<<remainingEnergy<<"\n";
+    file1<<"Time remaining: "<<remainingTime<<"\n\n";
+    file1<<"Objectives:\n";
     for (int i=0; i<NUM_OBJECTIVES; i++)
     {
         if (i==OBJ_MISSION_FAILED&&victory)
         {
             continue;
         }
-        fout<<"Objective "<<i+1<<": "
+        file1<<"Objective "<<i+1<<": "
             <<(objectives[i] ? "Complete" : "Incomplete")
             <<"\n";
     }
-    fout.close();
+    file1.close();
 }
 
 
@@ -221,13 +224,18 @@ bool loadGameStateFromFile(
         return false;
     }
     string firstLine;
-    if (!getline(loadFile,firstLine)) return false;
+    if (!getline(loadFile,firstLine))
+        return false;
     if (firstLine.rfind("PLAYER_FLOOR=",0)!=0)
-        return loadLegacySave(loadFile,playerFloor,playerRoom,energy,time,score,
+        return loadLegacySave(loadFile,playerFloor,playerRoom,energy,time,score,  //line 67 logger.cpp
                               inventory,inventoryCount,objectives,emergencyTripsLeft,
                               roomEntities,entityCounts);
-    try { playerFloor=stoi(firstLine.substr(13)); }
-    catch (...) { return false; }
+    try 
+    { playerFloor=stoi(firstLine.substr(13)); 
+    }
+    catch (...) 
+    { return false; 
+    }
     if (!readLabeledInt(loadFile,"PLAYER_ROOM",playerRoom)||
         !readLabeledInt(loadFile,"ENERGY",energy)||
         !readLabeledInt(loadFile,"TIME",time)||

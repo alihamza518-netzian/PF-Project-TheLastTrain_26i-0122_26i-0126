@@ -57,15 +57,34 @@ int main() {
                     return 1;
                 }
 
+                
+
                 std::cin.clear();
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
                 std::cout << "Enter two numbers for a reachable room.\n";
                 continue;
             }
 
+            bool hasMasterKey=false;
+            for (int i=0;i<inventoryCount;i++)
+            {
+                if (inventory[i]==ENT_MASTER_KEY)
+                {
+                    hasMasterKey=true;
+                    break;
+                }
+            }
+
+            if (selectedFloor==3&&selectedRoom>=2&&selectedRoom<=4&&!hasMasterKey)
+            {
+                std::cout<<"You would be trapped in F3-R"<<selectedRoom
+                        <<" without the Master Key. Choose another starting room.\n";
+                continue;
+            }
+
             if (!validateStartingRoom(selectedFloor, selectedRoom, horizontalConn))
             {
-                std::cout << "That room is outside the building or cannot be reached from F1-R1.\n";
+                std::cout<<"That room is outside the building or cannot be reached from F1-R1.\n";
                 continue;
             }
 

@@ -30,16 +30,15 @@ bool canUseLift1(int fromFloor, int toFloor)
 bool canUseLift2(int fromFloor, int toFloor,
                  bool lift2Operational, int emergencyTripsLeft)
 {
-    const bool validFloors =
-        (fromFloor == 2 || fromFloor == 4 || fromFloor == 5) &&
-        (toFloor == 2 || toFloor == 4 || toFloor == 5);
+    const bool validFloors =(fromFloor == 2 || fromFloor == 4 || fromFloor == 5) &&
+                            (toFloor == 2 || toFloor == 4 || toFloor == 5);
 
     if (!validFloors || fromFloor == toFloor)
     {
         return false;
     }
 
-    return lift2Operational || emergencyTripsLeft > 0;
+    return lift2Operational || emergencyTripsLeft > 0;   //this return is next in simulator
 }
 bool installFuseControlPanel(
     char inventory[MAX_INVENTORY_CAPACITY],
