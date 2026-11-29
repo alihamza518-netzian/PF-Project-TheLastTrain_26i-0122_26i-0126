@@ -2,8 +2,8 @@ THE LAST TRAIN - GAME SUMMARY
 ==============================
 Result: Victory
 Score: 520
-Energy remaining: 2
-Time remaining: 14
+Energy remaining: 9
+Time remaining: 4
 
 Objectives:
 Objective 1: Complete

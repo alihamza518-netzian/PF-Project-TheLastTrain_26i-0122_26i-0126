@@ -10,7 +10,7 @@ const int TOTAL_ROOMS = 20;
 const int MAX_ENERGY = 100;
 const int MAX_TIME = 100;  //maam mubarra instructions to change time from 50 to 100./
 const int INITIAL_ENERGY = 100;
-const int INITIAL_TIME = 100;
+const int INITIAL_TIME = 50;
 const int INITIAL_SCORE = 0;
 
 // --- Inventory & Array Capacities ---
