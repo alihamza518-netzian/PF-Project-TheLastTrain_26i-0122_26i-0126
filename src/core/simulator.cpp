@@ -139,8 +139,8 @@ bool handleMoveCommand(int targetFloor, int targetRoom,
 bool handleInspectCommand(
     int currentFloor, int currentRoom,
     int& energy, int& time,
-    const char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
-    int entityCount,
+    char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+    int& entityCount,
     bool objectives[NUM_OBJECTIVES], int& score)
 {
     if (currentFloor<1||currentFloor>NUM_FLOORS||currentRoom<1||currentRoom>ROOMS_PER_FLOOR)
@@ -148,20 +148,38 @@ bool handleInspectCommand(
         cout<<"Invalid current floor or room.\n";
         return false;
     }
-    if (entityCount<0||entityCount>MAX_ENTITIES_PER_ROOM)
+    if (entityCount<0||entityCount>MAX_ENTITIES_PER_ROOM||roomEntities==nullptr||objectives==nullptr)
     {
-        cout<<"Invalid entity count for this room.\n";
+        cout<<"Invalid room data.\n";
         return false;
     }
-    // logic in physics.cpp
-    applyResourceDelta(energy, time,
-                       COST_INSPECT_ENERGY, //-1
-                       COST_INSPECT_TIME);  //-1
-     //logic is in viewer_iface
-    renderRoomDetails(currentFloor, currentRoom,roomEntities, entityCount);
-    
-    (void)objectives;
-    (void)score;
+
+    applyResourceDelta(energy,time,COST_INSPECT_ENERGY,COST_INSPECT_TIME);
+
+    renderRoomDetails(currentFloor,currentRoom,roomEntities,entityCount);
+
+    for (int i=0;i<entityCount;i++)
+    {
+        if (roomEntities[currentFloor-1][currentRoom-1][i]==ENT_CLUE_4)
+        {
+            if (!objectives[OBJ_CLUE_4])
+            {
+                objectives[OBJ_CLUE_4]=true;
+                score+=SCORE_CLUE_FOUND;
+                cout<<"Clue 4 discovered during inspection.\n";
+            }
+
+            for (int j=i;j<entityCount-1;j++)
+            {
+                roomEntities[currentFloor-1][currentRoom-1][j]=
+                    roomEntities[currentFloor-1][currentRoom-1][j+1];
+            }
+            entityCount--;
+            roomEntities[currentFloor-1][currentRoom-1][entityCount]=ENT_NONE;
+            break;
+        }
+    }
+
     return true;
 }
 
@@ -171,11 +189,11 @@ bool handleCollectCommand(
     char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
     int& entityCount,
     char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
-    bool objectives[NUM_OBJECTIVES])
+    bool objectives[NUM_OBJECTIVES], int& emergencyTripsLeft)
 {
-    if (itemSymbol==ENT_CABINET_TRAIN_KEY && !objectives[OBJ_CABINET_UNLOCKED])
+    if (inventory==nullptr||objectives==nullptr||emergencyTripsLeft<0)
     {
-        cout<<"Unlock the cabinet before collecting the Train Key.\n";
+        cout<<"Invalid inventory or objective data.\n";
         return false;
     }
     if (currentFloor<1||currentFloor>NUM_FLOORS||currentRoom<1||currentRoom>ROOMS_PER_FLOOR)
@@ -183,13 +201,23 @@ bool handleCollectCommand(
         cout<<"Invalid current floor or room.\n";
         return false;
     }
-    if (entityCount<0 || entityCount>MAX_ENTITIES_PER_ROOM || inventoryCount<0 || inventoryCount>MAX_INVENTORY_CAPACITY)
+    if (entityCount<0||entityCount>MAX_ENTITIES_PER_ROOM||
+        inventoryCount<0||inventoryCount>MAX_INVENTORY_CAPACITY)
     {
         cout<<"Invalid room or inventory data.\n";
         return false;
     }
-    // These items can be picked up and placed in the inventory.
-    bool canCollect=false;
+    if (itemSymbol==ENT_CABINET_TRAIN_KEY&&!objectives[OBJ_CABINET_UNLOCKED])
+    {
+        cout<<"Unlock the cabinet before collecting the Train Key.\n";
+        return false;
+    }
+    if (itemSymbol==ENT_CLUE_4&&!objectives[OBJ_CLUE_4])
+    {
+        cout<<"Inspect this room to discover Clue 4.\n";
+        return false;
+    }
+
     switch (itemSymbol)
     {
         case ENT_MASTER_KEY:
@@ -205,17 +233,16 @@ bool handleCollectCommand(
         case ENT_CABINET_TRAIN_KEY:
         case ENT_CAT_CARRIER:
         case ENT_OBSERVATION_TOKEN:
-            canCollect=true;
             break;
         default:
             cout<<"That item cannot be collected.\n";
             return false;
     }
-    // Find requested item in room.
+
     int itemIndex=-1;
-    for (int i=0; i<entityCount; i++)
+    for (int i=0;i<entityCount;i++)
     {
-        if (roomEntities[currentFloor - 1][currentRoom - 1][i]==itemSymbol)
+        if (roomEntities[currentFloor-1][currentRoom-1][i]==itemSymbol)
         {
             itemIndex=i;
             break;
@@ -226,65 +253,97 @@ bool handleCollectCommand(
         cout<<"That item is not in this room.\n";
         return false;
     }
-    if (!canCollect)
-    {
-        return false;
-    }
-    if (inventoryCount>=MAX_INVENTORY_CAPACITY)
+
+    bool appliesOnPickup=
+        itemSymbol==ENT_ENERGY_PACK||
+        itemSymbol==ENT_EMERGENCY_TOOLKIT||
+        itemSymbol==ENT_OBSERVATION_TOKEN;
+    if (!appliesOnPickup&&inventoryCount>=MAX_INVENTORY_CAPACITY)
     {
         cout<<"Your inventory is full.\n";
         return false;
     }
-    // Add item to inventory.
-    inventory[inventoryCount]=itemSymbol;
-    inventoryCount++;
-    // Remove  item from  room by  entries left.
-    for (int i=itemIndex; i<entityCount-1; i++)
+
+    if (!appliesOnPickup)
     {
-        roomEntities[currentFloor-1][currentRoom-1][i]=roomEntities[currentFloor-1][currentRoom-1][i+1];
+        inventory[inventoryCount]=itemSymbol;
+        inventoryCount++;
+    }
+
+    for (int i=itemIndex;i<entityCount-1;i++)
+    {
+        roomEntities[currentFloor-1][currentRoom-1][i]=
+            roomEntities[currentFloor-1][currentRoom-1][i+1];
     }
     entityCount--;
     roomEntities[currentFloor-1][currentRoom-1][entityCount]=ENT_NONE;
-    // Apply pickup cost.
-    applyResourceDelta(energy, time,
-                       COST_ITEM_PICKUP_ENERGY, //-1
-                       COST_ITEM_PICKUP_TIME);  //-1
 
-    // Update score for relevant items.
+    applyResourceDelta(energy,time,COST_ITEM_PICKUP_ENERGY,COST_ITEM_PICKUP_TIME);
+
     switch (itemSymbol)
     {
         case ENT_MASTER_KEY:
+            if (!objectives[OBJ_MASTER_KEY]) score+=SCORE_KEY_COLLECT;
             objectives[OBJ_MASTER_KEY]=true;
-            score +=SCORE_KEY_COLLECT; //10
             break;
         case ENT_CLUE_4:
+            if (!objectives[OBJ_CLUE_4]) score+=SCORE_CLUE_FOUND;
             objectives[OBJ_CLUE_4]=true;
-            score +=SCORE_CLUE_FOUND;  //10
-            break; 
+            break;
         case ENT_CLUE_2:
+            if (!objectives[OBJ_CLUE_2]) score+=SCORE_CLUE_FOUND;
             objectives[OBJ_CLUE_2]=true;
-            score +=SCORE_CLUE_FOUND; //10
             break;
         case ENT_CLUE_7:
+            if (!objectives[OBJ_CLUE_7]) score+=SCORE_CLUE_FOUND;
             objectives[OBJ_CLUE_7]=true;
-            score +=SCORE_CLUE_FOUND; //10
             break;
         case ENT_FUSE:
             objectives[OBJ_FUSE_COLLECTED]=true;
             break;
         case ENT_LIFT_PASS:
             objectives[OBJ_LIFT_PASS]=true;
-            score +=SCORE_LIFT_PASS; //20
+            objectives[OBJ_LIFT2_ACTIVE]=objectives[OBJ_FUSE_INSTALLED];
+            score+=SCORE_LIFT_PASS;
+            break;
+        case ENT_EMERGENCY_CARD:
+            emergencyTripsLeft=3;
             break;
         case ENT_CAT_CARRIER:
             objectives[OBJ_CAT_CARRIER]=true;
             break;
         case ENT_CABINET_TRAIN_KEY:
             objectives[OBJ_TRAIN_KEY]=true;
-            score +=SCORE_TRAIN_KEY; //10
+            score+=SCORE_TRAIN_KEY;
+            break;
+        default:
             break;
     }
-    cout<<"Item collected: "<<getEntityName(itemSymbol)<<endl; // declared in level.h
+
+    if (itemSymbol==ENT_ENERGY_PACK)
+    {
+        applyResourceDelta(energy,time,BONUS_ENERGY_PACK,0);
+        cout<<"Energy Pack collected. Energy restored by 25.\n";
+    }
+    else if (itemSymbol==ENT_EMERGENCY_TOOLKIT)
+    {
+        applyResourceDelta(energy,time,BONUS_EMERGENCY_TOOLKIT,0);
+        cout<<"Emergency Toolkit collected. Energy restored by 15.\n";
+    }
+    else if (itemSymbol==ENT_OBSERVATION_TOKEN)
+    {
+        applyResourceDelta(energy,time,0,BONUS_OBSERVATION_TOKEN);
+        cout<<"Observation Token collected. Time restored by 15.\n";
+    }
+    else if (itemSymbol==ENT_EMERGENCY_CARD)
+    {
+        cout<<"Emergency Access Card collected. Three Lift 2 emergency trips are available.\n";
+    }
+    else
+    {
+        cout<<"Item collected: "<<getEntityName(itemSymbol)<<endl;
+    }
+
     return true;
 }
 
@@ -311,24 +370,8 @@ bool handleUseCommand(
     }
     if (itemSymbol==ENT_ENERGY_PACK||itemSymbol==ENT_EMERGENCY_TOOLKIT||itemSymbol==ENT_OBSERVATION_TOKEN)
     {
-        int energyBonus=0;
-        if (itemSymbol==ENT_ENERGY_PACK)
-            energyBonus=BONUS_ENERGY_PACK; //25
-        else if (itemSymbol==ENT_EMERGENCY_TOOLKIT)
-            energyBonus=BONUS_EMERGENCY_TOOLKIT; //15
-        else
-            energyBonus=BONUS_OBSERVATION_TOKEN; //15
-        if (!removeItem(inventory, inventoryCount, itemSymbol))  //in physics.cpp
-        {
-            cout<<"Could not remove the item from inventory.\n";
-            return false;
-        }
-        applyResourceDelta(
-            energy, time,
-            COST_ITEM_USE_ENERGY + energyBonus,   //-1 both
-            COST_ITEM_USE_TIME);
-        cout<<"You used the item and restored energy.\n";
-        return true;
+        cout<<"This item takes effect when it is collected.\n";
+        return false;
     }
     // Use fuse at the control panel in F3-R4.
     if (itemSymbol==ENT_FUSE)
@@ -343,7 +386,7 @@ bool handleUseCommand(
             cout<<"The fuse could not be installed.\n";
             return false;
         }
-        objectives[OBJ_LIFT2_ACTIVE]=true;
+        objectives[OBJ_LIFT2_ACTIVE]=objectives[OBJ_LIFT_PASS];
         applyResourceDelta(energy, time,
                            COST_ITEM_USE_ENERGY,
                            COST_ITEM_USE_TIME); //-1 both
@@ -463,9 +506,9 @@ bool prepareTrain(
     bool objectives[NUM_OBJECTIVES],
     int& score)
 {
-    if (playerFloor!=1 || playerRoom!=4)
+    if (playerFloor!=5 || playerRoom!=2)
     {
-        cout<<"The train is at Floor 1, Room 4.\n";
+        cout<<"The train is at Floor 5, Room 2.\n";
         return false;
     }
 
@@ -556,13 +599,14 @@ void runSimulation(
             renderAsciiBuilding(playerFloor, playerRoom);
             cout<<"\nHELP - MENU AND GAME RULES\n"
                 <<"1 Move: enter the target floor and room.\n"
-                <<"2 Inspect: view the current room.\n"
+                <<"2 Inspect: choose inventory, player status, or inspect the current room.\n"
                 <<"3 Collect: enter an item symbol shown in the map legend.\n"
                 <<"4 Use: enter an item symbol from your inventory.\n"
+                <<"Energy packs, toolkit, and observation token take effect when collected.\n"
                 <<"5 Unlock cabinet: enter code 427 after finding clues 4, 2, and 7.\n"
                 <<"6 Show objectives.  7 Save.  8 Load.  9 Prepare train.  0 Quit.\n"
                 <<"Win: collect the Train Key, install the Fuse, rescue the passenger,\n"
-                <<"and secure the cat; then prepare the train in F1-R4.\n"
+                <<"and secure the cat; then prepare the train in F5-R2.\n"
                 <<"\nPress Enter to return to the game...";
             cin.ignore(10000,'\n');
             cin.get();
@@ -612,7 +656,7 @@ void runSimulation(
                     horizontalConn,
                     inventory, inventoryCount,
                     emergencyTripsLeft,
-                    objectives[OBJ_LIFT2_ACTIVE]);
+                    objectives[OBJ_LIFT2_ACTIVE]&&objectives[OBJ_LIFT_PASS]&&objectives[OBJ_FUSE_INSTALLED]);
                 lastAction="Move";
                 lastActionResult=lastActionSuccess?"You reached the selected location.":"You could not reach that location.";
                 break;
@@ -620,38 +664,44 @@ void runSimulation(
             case 2:
             {
                 int inspectChoice;
-                cout<<"\nInspect options:\n1. View inventory\n2. View player status\nChoice: ";
+                cout<<"\nInspect options:\n1. View inventory\n2. View player status\n3. Inspect current room\nChoice: ";
                 if (!(cin>>inspectChoice))
                 {
                     cin.clear();
                     cin.ignore(10000,'\n');
-                    cout<<"Please choose 1 or 2.\n";
+                    cout<<"Please choose 1, 2, or 3.\n";
                     lastAction="Inspect";
-                    lastActionResult="Choose 1 for inventory or 2 for player status.";
+                    lastActionResult="Choose an option from 1 to 3.";
                     lastActionSuccess=false;
                     break;
                 }
                 if (inspectChoice==1)
                 {
-                    applyResourceDelta(energy,time,COST_INSPECT_ENERGY,COST_INSPECT_TIME);
                     renderInventoryBox(inventory,inventoryCount);
-                    lastAction="Inspect inventory";
+                    lastAction="View inventory";
                     lastActionResult="Your inventory is displayed.";
                     lastActionSuccess=true;
                 }
                 else if (inspectChoice==2)
                 {
-                    applyResourceDelta(energy,time,COST_INSPECT_ENERGY,COST_INSPECT_TIME);
                     renderPlayerStatus(playerFloor,playerRoom,energy,time,score,emergencyTripsLeft);
-                    lastAction="Inspect player status";
+                    lastAction="View player status";
                     lastActionResult="Your current status is displayed.";
                     lastActionSuccess=true;
                 }
+                else if (inspectChoice==3)
+                {
+                    lastActionSuccess=handleInspectCommand(
+                        playerFloor,playerRoom,energy,time,roomEntities,
+                        entityCounts[playerFloor-1][playerRoom-1],objectives,score);
+                    lastAction="Inspect room";
+                    lastActionResult=lastActionSuccess?"The room was inspected.":"The room could not be inspected.";
+                }
                 else
                 {
-                    cout<<"Please choose 1 or 2.\n";
+                    cout<<"Please choose 1, 2, or 3.\n";
                     lastAction="Inspect";
-                    lastActionResult="Choose 1 for inventory or 2 for player status.";
+                    lastActionResult="Choose 1 for inventory, 2 for status, or 3 to inspect the room.";
                     lastActionSuccess=false;
                 }
                 cout<<"Press Enter to return to the menu...";
@@ -676,7 +726,7 @@ void runSimulation(
                     roomEntities,
                     entityCounts[playerFloor - 1][playerRoom - 1],
                     inventory, inventoryCount,
-                    objectives);
+                    objectives, emergencyTripsLeft);
                 lastAction="Collect item";
                 lastActionResult=lastActionSuccess?"The item was added to your inventory.":"The item could not be collected.";
                 break;
@@ -724,6 +774,9 @@ void runSimulation(
             }
             case 6:
                 renderObjectivesChecklist(objectives);
+                cout<<"Press Enter to return to the menu...";
+                cin.ignore(10000,'\n');
+                cin.get();
                 lastAction="Show objectives";
                 lastActionResult="The objective checklist is displayed.";
                 lastActionSuccess=true;

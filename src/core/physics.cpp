@@ -167,7 +167,7 @@ bool removeItem(
             break;
         }
     }
-
+    
     if ( itemIndex==-1 ) {
         return false;
     }

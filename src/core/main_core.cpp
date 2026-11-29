@@ -9,6 +9,7 @@ int main() {
     // Player State Primitives
     int playerFloor = 1;
     int playerRoom = 1;
+    bool playerSelectsStart = false;
     int energy = INITIAL_ENERGY;
     int time = INITIAL_TIME;
     int score = INITIAL_SCORE;
@@ -33,10 +34,46 @@ int main() {
         return 1;
     }
 
-    if (!loadInitialState(initStateFile, playerFloor, playerRoom, energy, time, score,
+    if (!loadInitialState(initStateFile, playerFloor, playerRoom, playerSelectsStart,
+                          energy, time, score,
                           inventory, inventoryCount, objectives, emergencyTripsLeft)) {
         std::cerr << "Error: Could not load " << initStateFile << "\n";
         return 1;
+    }
+
+    if (playerSelectsStart)
+    {
+        while (true)
+        {
+            int selectedFloor;
+            int selectedRoom;
+            std::cout << "Choose your starting floor and room (example: 1 1): ";
+
+            if (!(std::cin >> selectedFloor >> selectedRoom))
+            {
+                if (std::cin.eof())
+                {
+                    std::cerr << "No starting location was entered.\n";
+                    return 1;
+                }
+
+                std::cin.clear();
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                std::cout << "Enter two numbers for a reachable room.\n";
+                continue;
+            }
+
+            if (!validateStartingRoom(selectedFloor, selectedRoom, horizontalConn))
+            {
+                std::cout << "That room is outside the building or cannot be reached from F1-R1.\n";
+                continue;
+            }
+
+            playerFloor = selectedFloor;
+            playerRoom = selectedRoom;
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            break;
+        }
     }
 
     runSimulation(playerFloor, playerRoom, energy, time, score,

@@ -283,6 +283,7 @@ bool loadBuildingMap(
 bool loadInitialState(
     const char* filename,
     int& playerFloor, int& playerRoom,
+    bool& playerSelectsStart,
     int& energy, int& time, int& score,
     char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
     bool objectives[NUM_OBJECTIVES], int& emergencyTripsLeft)
@@ -298,6 +299,7 @@ bool loadInitialState(
     // Set default values
     playerFloor = 1;
     playerRoom = 1;
+    playerSelectsStart = false;
     energy = INITIAL_ENERGY;
     time = INITIAL_TIME;
     score = INITIAL_SCORE;
@@ -428,7 +430,12 @@ bool loadInitialState(
         }
 
         // Load starting room if it is explicitly provided
-        else if (key == "START_ROOM" && value != "PLAYER_SELECTS")
+        else if (key == "START_ROOM" && value == "PLAYER_SELECTS")
+        {
+            playerSelectsStart = true;
+        }
+
+        else if (key == "START_ROOM")
         {
             if (value.length() != 5 ||
                 value[0] != 'F' ||
@@ -475,25 +482,88 @@ bool validateStartingRoom(
     int startRoom,
     const char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1])
 {
-    // Check floor boundaries
-    if (startFloor < 1 || startFloor > NUM_FLOORS)
+    if (startFloor < 1 || startFloor > NUM_FLOORS ||
+        startRoom < 1 || startRoom > ROOMS_PER_FLOOR ||
+        horizontalConn == nullptr)
     {
         return false;
     }
 
-    // Check room boundaries
-    if (startRoom < 1 || startRoom > ROOMS_PER_FLOOR)
+    bool visited[NUM_FLOORS][ROOMS_PER_FLOOR] = {};
+    int queueFloors[TOTAL_ROOMS];
+    int queueRooms[TOTAL_ROOMS];
+    int queueStart = 0;
+    int queueEnd = 0;
+
+    auto addRoom = [&](int floor, int room)
     {
-        return false;
+        if (floor < 1 || floor > NUM_FLOORS ||
+            room < 1 || room > ROOMS_PER_FLOOR ||
+            visited[floor - 1][room - 1])
+        {
+            return;
+        }
+
+        visited[floor - 1][room - 1] = true;
+        queueFloors[queueEnd] = floor;
+        queueRooms[queueEnd] = room;
+        queueEnd++;
+    };
+
+    addRoom(1, 1);
+
+    while (queueStart < queueEnd)
+    {
+        int floor = queueFloors[queueStart];
+        int room = queueRooms[queueStart];
+        queueStart++;
+
+        if (floor == startFloor && room == startRoom)
+        {
+            return true;
+        }
+
+        if (room > 1)
+        {
+            char connection = horizontalConn[floor - 1][room - 2];
+            if (connection != CONN_NONE && connection != CONN_SOLID_WALL)
+            {
+                addRoom(floor, room - 1);
+            }
+        }
+
+        if (room < ROOMS_PER_FLOOR)
+        {
+            char connection = horizontalConn[floor - 1][room - 1];
+            if (connection != CONN_NONE && connection != CONN_SOLID_WALL)
+            {
+                addRoom(floor, room + 1);
+            }
+        }
+
+        if (room == 1)
+        {
+            if (floor == 1) addRoom(2, 1);
+            if (floor == 2) { addRoom(1, 1); addRoom(3, 1); }
+            if (floor == 3) addRoom(2, 1);
+            if (floor == 4) addRoom(5, 1);
+            if (floor == 5) addRoom(4, 1);
+        }
+
+        if (floor == 1 && room == 2) addRoom(2, 3);
+        if (floor == 1 && room == 3) addRoom(2, 2);
+        if (floor == 2 && room == 2) addRoom(1, 3);
+        if (floor == 2 && room == 3) addRoom(1, 2);
+
+        if (room == 4 && (floor == 2 || floor == 4 || floor == 5))
+        {
+            if (floor != 2) addRoom(2, 4);
+            if (floor != 4) addRoom(4, 4);
+            if (floor != 5) addRoom(5, 4);
+        }
     }
 
-    // Check that the connection array is available
-    if (horizontalConn == nullptr)
-    {
-        return false;
-    }
-
-    return true;
+    return false;
 }
 
 

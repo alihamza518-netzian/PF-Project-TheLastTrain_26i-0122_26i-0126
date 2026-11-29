@@ -11,6 +11,7 @@ bool loadBuildingMap(const char* filename,
 
 bool loadInitialState(const char* filename,
                       int& playerFloor, int& playerRoom,
+                      bool& playerSelectsStart,
                       int& energy, int& time, int& score,
                       char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
                       bool objectives[NUM_OBJECTIVES], int& emergencyTripsLeft);

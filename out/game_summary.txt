@@ -1,24 +1,23 @@
 THE LAST TRAIN - GAME SUMMARY
 ==============================
-Result: Game ended
-Score: 0
-Energy remaining: 100
-Time remaining: 100
+Result: Victory
+Score: 520
+Energy remaining: 2
+Time remaining: 14
 
 Objectives:
-Objective 1: Incomplete
-Objective 2: Incomplete
-Objective 3: Incomplete
-Objective 4: Incomplete
-Objective 5: Incomplete
-Objective 6: Incomplete
-Objective 7: Incomplete
-Objective 8: Incomplete
-Objective 9: Incomplete
-Objective 10: Incomplete
-Objective 11: Incomplete
-Objective 12: Incomplete
-Objective 13: Incomplete
-Objective 14: Incomplete
-Objective 15: Incomplete
-Objective 16: Incomplete
+Objective 1: Complete
+Objective 2: Complete
+Objective 3: Complete
+Objective 4: Complete
+Objective 5: Complete
+Objective 6: Complete
+Objective 7: Complete
+Objective 8: Complete
+Objective 9: Complete
+Objective 10: Complete
+Objective 11: Complete
+Objective 12: Complete
+Objective 13: Complete
+Objective 14: Complete
+Objective 15: Complete
